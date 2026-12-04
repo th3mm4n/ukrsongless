@@ -59,7 +59,7 @@ Files:
 | `tools/find_song.py` | Search Deezer, print paste-ready `songs.js` lines. |
 | `tools/verify_songs.py` | Check every song still resolves with a Deezer preview. |
 | `tools/verify_sc.py` | Check every `sc` link in headless Chrome: loads, full track (not a 30s snip), length vs Deezer, and a 1s play for non-DRM tracks. Needs Playwright. |
-| `songs_ru.js`, `songs_en.js` | Russian- and English-language songs by non-Ukrainian artists (`SONGS_RU`, `SONGS_EN`), same format as `songs.js`. `songs_ru.js` is loaded for the language selector (Російські / Мікс); `songs_en.js` is not loaded yet. `id` is null for the few tracks not on Deezer; no SoundCloud links yet. |
+| `songs_ru.js`, `songs_en.js` | Russian- and English-language songs by non-Ukrainian artists (`SONGS_RU`, `SONGS_EN`), same format as `songs.js`. `songs_ru.js` is loaded for the language selector (Російські / Мікс); `songs_en.js` is not loaded yet. `id` is null for the few tracks not on Deezer. `songs_ru.js`: 248 of 275 have SoundCloud links. |
 | `tools/find_sc.py` | Find SoundCloud tracks for songs without `sc`, following the picking rules, and audio-match non-DRM candidates to the Deezer recording. Writes a JSON report; `--apply` adds the picks to `songs.js`. Needs Playwright, numpy, ffmpeg. |
 | `tools/sc_check.html` | Open in a real browser: plays the first second of every `sc` track (cold and buffered) and reports timing. The only way to verify DRM tracks. |
 
@@ -319,6 +319,7 @@ This repo is built to be worked on with Claude (Claude Code or Claude chat). Con
 - [x] Checks for those 73 links (Nov 24): `verify_songs.py` 349/349 OK; all 24 DRM links and 24 others played in desktop Chrome; the remaining 25 non-DRM links were not played in Chrome (SoundCloud throttled after ~5 plays in a row, about 10 min per block) but their full streams were downloaded and decoded in the sandbox for the silent-intro check.
 - [x] Language mode (Nov 28): selector Українські / Російські / Мікс under the header. RU songs get SoundCloud links via `tools/find_sc.py --file songs_ru.js`; only songs with a link are answers.
 - [x] Streaks (Nov 28): per language, daily = days won in a row, unlimited = wins in a row, shown on the result card.
+- [x] Dec 4: each language has its own daily order (Мікс used to give the same song as Українські most days; the Ukrainian order is unchanged). Streak text uses Ukrainian plurals (1 день, 2 дні, 5 днів). RU: 248 of 275 on SoundCloud, 8 `start` offsets (113 non-DRM measured), Патимэйкер's official upload is region-blocked in NL so an audio-matched upload is used. Widget check in desktop Chrome (policy, no playback) of all 248 RU and 334 UA links: no 30s snips, no other blocks. UA: Go_A Шум and Христина Соловій got links; To Eternity Несмачний Мед (deleted) and артилерія Про сліпого господа (no longer embeds) lost theirs, no other upload found. KALUSH Додому has no usable upload. `verify_songs.py` treats a Deezer track without preview as a note.
 - [ ] English mode (`songs_en.js`, needs SoundCloud links).
 - [x] Removed on request (Nov 2026): Wild Dances, 1944, Фортеця Бахмут, Heart of Steel, Gravity, Under the Ladder, Чуєш мамо, Стожари, Прірва. Do not re-add them.
 - [x] First 15 songs migrated to SoundCloud: Вставай, Обійми, Люди як кораблі, Вахтерам, Червона рута, Щедрик, Stefania, Shum, Wild Dances, 1944, Плакала, Човен, Весна, Журавлі, Dancing Lasha Tumbai
@@ -337,7 +338,7 @@ This repo is built to be worked on with Claude (Claude Code or Claude chat). Con
 - [x] Re-checked the 17 songs without `sc`: still no usable upload. Старенький трамвай fan uploads are a different recording (r 0.48).
 - [ ] Maybe: YouTube or Spotify embed as a reveal-only block for songs with no SoundCloud upload (YouTube needs GitHub Pages)
 - [ ] Difficulty tiers (very famous, well known)
-- [ ] Statistics and streaks
+- [ ] Statistics (streaks done)
 - [ ] More songs, 200 or more
 - [x] GitHub Pages deployment (see Run it)
 - [ ] Hint mode: show the artist or the decade after N wrong guesses
