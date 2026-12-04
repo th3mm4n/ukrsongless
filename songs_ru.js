@@ -73,7 +73,7 @@ const SONGS_RU = [
  {"id": 138513289, "t": "Кругом тонирован", "a": "AK-47", "al": "AK-47", "sc": "https://soundcloud.com/ak-4793015/krugom-tonirovan"},
  {"id": 68608424, "t": "Lirika", "a": "Sektor Gaza", "al": "Sektor Gaza"},
  {"id": 2248797167, "t": "Белые Розы", "a": "Ласковый Май", "al": "Laskovyi Mai", "sc": "https://soundcloud.com/laskovyimai-music/belye-rozy"},
- {"id": 123191414, "t": "Патимэйкер", "a": "Пика", "al": "Pyka", "sc": "https://soundcloud.com/pikaofficial/lym0n1v0jvk0"},
+ {"id": 123191414, "t": "Патимэйкер", "a": "Пика", "al": "Pyka", "sc": "https://soundcloud.com/vozdyxan/vie"},
  {"id": 3073043041, "t": "Черный Бумер", "a": "Серёга", "al": "Serioha", "sc": "https://soundcloud.com/sieriogha/chyornyj-bumer-remastered-2024"},
  {"id": 4135152171, "t": "Бар \"2 лесбухи\"", "a": "JILLZAY", "al": "JILLZAY", "sc": "https://soundcloud.com/jillzay/bar-2-lesbuxi-feat-104-benz"},
  {"id": 102498630, "t": "Шоколадный заяц", "a": "Пьер Нарцисс", "al": "Per Nartsyss", "sc": "https://soundcloud.com/piernartsiss-music/jz7wxp92bv2q"},
