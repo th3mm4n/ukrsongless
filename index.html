@@ -126,7 +126,7 @@ h1 span{display:inline-block;width:18px;height:12px;vertical-align:-1px;margin-r
   </div>
 
   <div class="foot">
-    <span id="count"></span> відомих пісень. Звук з SoundCloud (з початку пісні) або прев'ю з Deezer.<br>
+    <span id="count"></span> відомих пісень. Звук з SoundCloud, завжди з початку пісні.<br>
     Потрібен інтернет. Щоденна пісня однакова для всіх у цей день.
   </div>
 </div>
@@ -290,10 +290,13 @@ function dayInfo(){
 // Only songs with a SoundCloud link are picked as answers, so every clip starts at the beginning of the song.
 // Songs without one stay in SONGS for the guess search.
 let PLAYABLE = SONGS.filter(s => s.sc);
+// each language gets its own daily order (the Ukrainian one keeps the original seed)
+const LANG_SALT = { ua: 0, ru: 0x52550000, mix: 0x4D495800 };
+const daySeed = () => DAILY_SEED ^ (LANG_SALT[lang] || 0);
 function cycleOrder(cycle){
   const order = [];
   for (let k = 0; k < LIST.length; k++) {
-    const j = Math.floor(rng(DAILY_SEED ^ Math.imul(cycle + 1, 0x9E3779B1) ^ Math.imul(k + 1, 0x85EBCA77))() * (k + 1));
+    const j = Math.floor(rng(daySeed() ^ Math.imul(cycle + 1, 0x9E3779B1) ^ Math.imul(k + 1, 0x85EBCA77))() * (k + 1));
     if (j === k) order.push(k); else { order.push(order[j]); order[j] = k; }
   }
   return order;
@@ -310,7 +313,7 @@ function cycleSlots(cycle){
   const slots = order.slice(0, n), spare = new Set(order.slice(n).filter(ok));
   // each open slot takes the spare song with the highest per-(cycle, slot, song) score, so adding or
   // removing one candidate only changes the slot it would win
-  const score = (i, k) => rng(DAILY_SEED ^ Math.imul(cycle + 1, 0x2545F491) ^ Math.imul(i + 1, 0x68E31DA4) ^ Math.imul(k + 1, 0x1B56C4E9))();
+  const score = (i, k) => rng(daySeed() ^ Math.imul(cycle + 1, 0x2545F491) ^ Math.imul(i + 1, 0x68E31DA4) ^ Math.imul(k + 1, 0x1B56C4E9))();
   for (let i = 0; i < n; i++) {
     if (ok(slots[i])) continue;
     let best = -1, bs = -1;
@@ -495,8 +498,10 @@ function persist(){ if (mode === "daily") store(dailyKey(), { id: sid(target), g
 let dailyCounted = false;
 function streakText(){
   const st = store("ua-songless-streak-" + lang) || {};
-  const d = st[mode] || {}; const ds = mode === "daily" ? "днів" : "перемог";
-  return "Серія: " + (d.cur || 0) + " " + ds + " поспіль · Рекорд: " + (d.best || 0);
+  const d = st[mode] || {}, w = mode === "daily" ? ["день", "дні", "днів"] : ["перемога", "перемоги", "перемог"];
+  const plural = n => { const a = n % 10, b = n % 100; return w[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2]; };
+  const cur = d.cur || 0, best = d.best || 0;
+  return "Серія: " + cur + " " + plural(cur) + " поспіль · Рекорд: " + best;
 }
 function bumpStreak(w){
   const key = "ua-songless-streak-" + lang, st = store(key) || {}, d = st[mode] || { cur: 0, best: 0 };
