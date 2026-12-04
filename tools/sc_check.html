@@ -17,7 +17,7 @@ td,th{border-bottom:1px solid #25365a;padding:6px 8px;text-align:left;vertical-a
 <body>
 <h2>SoundCloud check</h2>
 <p class="muted">Developer tool. Open this file in a normal browser (Chrome, Firefox, Safari; also try your phone) and press the button.
-For every song in <code>songs.js</code> with an <code>sc</code> link it loads the widget, plays the first second twice (cold, then buffered) and reports timing.
+For every song in <code>songs.js</code> (or <code>songs_ru.js</code> with <code>?ru</code>; add <code>&amp;gap=60</code> to wait between songs) with an <code>sc</code> link it loads the widget, plays the first second twice (cold, then buffered) and reports timing.
 You will hear each clip: also check by ear that it is the right song and that the start sounds right (set <code>start</code> to skip a silent intro).
 Headless Chrome in the Claude sandbox cannot play DRM streams, so this page is how the official (DRM) uploads get verified.</p>
 <button id="run">Run check</button> <span id="sum" class="muted"></span>
@@ -25,9 +25,12 @@ Headless Chrome in the Claude sandbox cannot play DRM streams, so this page is h
 <table><thead><tr><th>#</th><th>Song</th><th>Track</th><th>Cold start</th><th>Warm start</th><th>Stopped at</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
 
 <script src="../songs.js"></script>
+<script src="../songs_ru.js"></script>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
-const list = SONGS.filter(s => s.sc);
+// ?ru checks songs_ru.js; ?gap=60 waits 60 s between songs (SoundCloud stops playing after a few clips in a row)
+const qs = new URLSearchParams(location.search), GAP = (+qs.get("gap") || 0.4) * 1000;
+const list = (qs.has("ru") ? SONGS_RU : SONGS).filter(s => s.sc);
 const rows = document.getElementById("rows"), box = document.getElementById("box");
 document.getElementById("sum").textContent = list.length + " songs with sc";
 
@@ -89,7 +92,7 @@ document.getElementById("run").onclick = async function(){
     } catch (e) {
       trackCell.textContent = song.sc; td(tr, ""); td(tr, ""); td(tr, ""); td(tr, "FAIL: " + e.message, "bad");
     }
-    await wait(400);
+    await wait(GAP);
   }
   box.innerHTML = "";
   document.getElementById("sum").textContent = ok + " of " + list.length + " OK";

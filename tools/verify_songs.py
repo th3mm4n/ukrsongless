@@ -27,8 +27,10 @@ for s in songs:
         d = fetch(s["id"])
     except Exception as e:
         print("ERR ", s["id"], s["t"], e); bad += 1; continue
-    ok = "error" not in d and d.get("preview")
+    ok = "error" not in d
     if not ok: bad += 1
-    print("OK " if ok else "BAD", s["id"], "|", s["t"], "|", s["a"], "=>", d.get("title"), "|", (d.get("artist") or {}).get("name"))
+    # previews are never played, so a track Deezer made unreadable is only a note (id, title and length still work)
+    tag = "BAD" if not ok else "OK " if d.get("preview") else "NOTE no preview:"
+    print(tag, s["id"], "|", s["t"], "|", s["a"], "=>", d.get("title"), "|", (d.get("artist") or {}).get("name"))
 print("%d songs, %d problems%s" % (len(songs), bad, ", %d without Deezer id" % missing if missing else ""))
 sys.exit(1 if bad else 0)
