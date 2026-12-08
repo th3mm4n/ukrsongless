@@ -355,5 +355,6 @@ const SONGS = [
 {"id": 1593440291, "t": "Шум", "a": "Go_A", "al": "Go_A", "sc": "https://soundcloud.com/go_a/wkjucob0vu22"},
 {"id": 3318444311, "t": "З якого ти поверху неба?", "a": "Jerry Heil", "al": "Jerry Heil", "sc": "https://soundcloud.com/jerryheil-sc/z-yakogo-ti-poverxu-neba"},
 {"id": 136915866, "t": "Хто, як не ти?", "a": "Христина Соловій", "al": "Khrystyna Soloviy", "sc": "https://soundcloud.com/khrystyna-soloviy/xto-yak-ne-ty"},
-{"id": 1372489982, "t": "Додому", "a": "KALUSH", "al": "KALUSH"}
+{"id": 1372489982, "t": "Додому", "a": "KALUSH", "al": "KALUSH"},
+{"id": null, "t": "Пес Патрон Is My Mind", "a": "Lapatin", "al": "", "sc": "https://soundcloud.com/hyidxfcsh70y/pes-patron-is-my-mind-lapatin"}
 ];
