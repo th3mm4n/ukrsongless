@@ -136,7 +136,15 @@ async def process(song, browser, page, probe_uri, work):
     dz = json.load(urllib.request.urlopen("https://api.deezer.com/track/%d" % song["id"], timeout=20))
     dz_dur = dz.get("duration"); rep = {"id": song["id"], "t": song["t"], "a": song["a"], "deezer_dur": dz_dur, "candidates": []}
     seen = {}
-    for q in dict.fromkeys([song["a"] + " " + song["t"], (song.get("al") or "") + " " + song["t"]]):
+    qs = [song["a"] + " " + song["t"], (song.get("al") or "") + " " + song["t"]]
+    if "--wide" in sys.argv:
+        # retry pass: Cyrillic spellings of Latin (Deezer-transliterated) titles and artists, Russian-style too, and the title alone
+        ru = lambda x: translit(x).replace("і", "и").replace("є", "е")
+        lat = lambda x: re.search(r"[a-z]", x.lower()) and not re.search(r"[а-яіїєґё]", x.lower())
+        t2 = [song["t"]] + ([translit(song["t"]), ru(song["t"])] if lat(song["t"]) else [])
+        a2 = [song["a"]] + ([translit(song["a"]), ru(song["a"])] if lat(song["a"]) else [])
+        qs += [a + " " + t for a in a2 for t in t2] + t2
+    for q in dict.fromkeys(q.strip() for q in qs):
         for t in await search(page, q.strip()):
             seen.setdefault(t["permalink_url"], describe(t))
     cands = []
@@ -185,7 +193,7 @@ async def process(song, browser, page, probe_uri, work):
 async def main(argv):
     from playwright.async_api import async_playwright
     out = argv[argv.index("--out") + 1] if "--out" in argv else "sc_report.json"
-    filt = [a for i, a in enumerate(argv) if a not in ("--out", "--file") and (i == 0 or argv[i-1] not in ("--out", "--file"))]
+    filt = [a for i, a in enumerate(argv) if a not in ("--out", "--file", "--wide") and (i == 0 or argv[i-1] not in ("--out", "--file"))]
     src = SONGS_JS.read_text(encoding="utf-8")
     songs = json.loads(re.search(r"const SONGS\w* = (\[.*\]);", src, re.S).group(1))
     todo = [s for s in songs if not s.get("sc") and s.get("id") and (not filt or any(f.lower() in (s["t"] + " " + s["a"]).lower() for f in filt))]

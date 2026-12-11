@@ -146,7 +146,7 @@ const SONGS = [
  {"id": 1882117997, "t": "Я вб'ю всіх богів", "a": "хейтспіч", "al": "kheitspich", "sc": "https://soundcloud.com/hatespeechmusic/ya-vbyu-vskh-bogv-prod-by-fimamaru"},
  {"id": 1981264237, "t": "Силуети", "a": "СТРУКТУРА ЩАСТЯ & SadSvit", "al": "Struktura Shchastia SadSvit", "sc": "https://soundcloud.com/sadsvit/silueti-feat-struktura-shchastya"},
  {"id": 1508186152, "t": "Ріка", "a": "Жадан і Собаки", "al": "Zhadan i Sobaky", "sc": "https://soundcloud.com/sergey-artykh/zhadan-i-sobaki-rika-mp3"},
- {"id": 91637086, "t": "Ялта", "a": "DZIDZIO", "al": "DZIDZIO"},
+ {"id": 91637086, "t": "Ялта", "a": "DZIDZIO", "al": "DZIDZIO", "sc": "https://soundcloud.com/neoradio/track"},
  {"id": 3355791071, "t": "Смарагдове небо", "a": "Drevo", "al": "Drevo", "sc": "https://soundcloud.com/drevo-sc/smaragdove-nebo"},
  {"id": 2656172492, "t": "пайка стайл", "a": "jockii druce", "al": "jockii druce", "sc": "https://soundcloud.com/joskiidruce/payka-stayl"},
  {"id": 2656172462, "t": "бути долбайобом", "a": "jockii druce", "al": "jockii druce", "sc": "https://soundcloud.com/joskiidruce/buti-dolbayobom", "start": 2.9},
