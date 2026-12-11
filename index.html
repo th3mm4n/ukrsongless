@@ -528,7 +528,8 @@ function artistParts(s){ return (s.a + " & " + (s.al || "")).split(/\s*(?:&|,|\b
 function sameArtist(a, b){ const pb = artistParts(b); return artistParts(a).some(x => pb.includes(x)); }
 function submitGuess(){
   if (!selected || done) return;
-  const right = sid(selected) === sid(target);
+  // the same SoundCloud recording under two entries (e.g. "Підманула" and "Ти ж мене підманула") counts as the same song
+  const right = sid(selected) === sid(target) || (!!selected.sc && selected.sc === target.sc);
   addGuess({ label: selected.t + " — " + selected.a, right, artist: !right && sameArtist(selected, target) });
   selected = null; $("q").value = ""; $("submit").disabled = true; hideList();
 }

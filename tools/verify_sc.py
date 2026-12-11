@@ -19,7 +19,7 @@ songs = [s for s in json.loads(re.search(r"const SONGS\w* = (\[.*\]);", src, re.
 _seen = {}
 for s in songs:
     k = s["sc"].rstrip("/").lower()
-    if k in _seen: print("DUPLICATE sc:", s["sc"], "|", _seen[k], "and", s["t"])
+    if k in _seen: print("NOTE same sc on two songs (the game counts either guess as right; make sure it is one song):", s["sc"], "|", _seen[k], "and", s["t"])
     _seen[k] = s["t"]
 if args:
     songs = [s for s in songs if args[0].lower() in (s["t"] + s["a"] + s["sc"]).lower()]
