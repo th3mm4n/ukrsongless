@@ -6,14 +6,23 @@ DRM tracks (most official label uploads) cannot be played in headless Chrome for
 so for those only the metadata is checked. Check playback in a real browser with tools/sc_check.html.
 
 Needs: pip install playwright && playwright install chromium   (or set CHROME=/path/to/chrome)
-Usage: python3 tools/verify_sc.py [substring-filter]"""
+Usage: python3 tools/verify_sc.py [--file songs_ru.js] [substring-filter]"""
 import asyncio, json, os, pathlib, re, sys, tempfile, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).parent.parent
-src = (ROOT / "songs.js").read_text(encoding="utf-8")
-songs = [s for s in json.loads(re.search(r"const SONGS = (\[.*\]);", src, re.S).group(1)) if s.get("sc")]
-if len(sys.argv) > 1:
-    songs = [s for s in songs if sys.argv[1].lower() in (s["t"] + s["a"] + s["sc"]).lower()]
+args = sys.argv[1:]
+name = args[args.index("--file") + 1] if "--file" in args else "songs.js"
+args = [a for i, a in enumerate(args) if a != "--file" and (i == 0 or args[i-1] != "--file")]
+src = (ROOT / name).read_text(encoding="utf-8")
+songs = [s for s in json.loads(re.search(r"const SONGS\w* = (\[.*\]);", src, re.S).group(1)) if s.get("sc")]
+# the same SoundCloud track on two songs means one of them is wrong
+_seen = {}
+for s in songs:
+    k = s["sc"].rstrip("/").lower()
+    if k in _seen: print("DUPLICATE sc:", s["sc"], "|", _seen[k], "and", s["t"])
+    _seen[k] = s["t"]
+if args:
+    songs = [s for s in songs if args[0].lower() in (s["t"] + s["a"] + s["sc"]).lower()]
 
 PAGE = """<!DOCTYPE html><html><body><iframe id="f" allow="autoplay; encrypted-media" width="400" height="166"></iframe>
 <script src="https://w.soundcloud.com/player/api.js"></script><script>
@@ -60,7 +69,7 @@ async def main():
             protos = {t["format"]["protocol"] for t in (snd.get("media") or {}).get("transcodings", [])}
             is_drm = any("encrypted" in x for x in protos)
             dur = round((snd.get("full_duration") or snd.get("duration") or 0) / 1000)
-            dz = deezer_duration(s["id"])
+            dz = deezer_duration(s["id"]) if s.get("id") else None
             problems = []
             if snd.get("policy") in ("SNIP", "BLOCK") or snd.get("streamable") is False: problems.append("only a %s preview / not streamable" % snd.get("policy"))
             if snd.get("embeddable_by") not in (None, "all"): problems.append("embedding restricted: %s" % snd.get("embeddable_by"))
