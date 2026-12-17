@@ -210,7 +210,7 @@ const SC_PARAMS = "&auto_play=false&hide_related=true&show_comments=false&show_r
 // Resolves with { widget, sound } once the track is ready and fully playable, rejects otherwise.
 function scLoad(song, rid){
   return new Promise((resolve, reject) => {
-    if (!window.SC || !SC.Widget) { reject(new Error("no sc api")); return; }
+    if (!window.SC || !SC.Widget) { reject(new Error("no-api")); return; }
     const box = $("scBox"); box.innerHTML = "";
     const f = document.createElement("iframe");
     // encrypted-media is required: most official label uploads are DRM streams
@@ -218,13 +218,15 @@ function scLoad(song, rid){
     f.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(song.sc) + SC_PARAMS;
     box.appendChild(f);
     const w = SC.Widget(f);
-    const timer = setTimeout(() => reject(new Error("sc timeout")), 12000);
-    w.bind(SC.Widget.Events.ERROR, () => { clearTimeout(timer); reject(new Error("sc error")); });
+    const timer = setTimeout(() => reject(new Error("timeout")), 12000);
+    let failed = false;
+    w.bind(SC.Widget.Events.ERROR, () => { failed = true; clearTimeout(timer); reject(new Error("error")); });
     w.bind(SC.Widget.Events.READY, () => {
+      if (failed || !f.isConnected) return;   // the widget may still report ready after an error
       w.getCurrentSound(s => {
         clearTimeout(timer);
         // SNIP = only a 30s preview for non-subscribers, useless here
-        if (!s || s.policy === "SNIP" || s.policy === "BLOCK" || s.streamable === false) { reject(new Error("sc not playable")); return; }
+        if (!s || s.policy === "SNIP" || s.policy === "BLOCK" || s.streamable === false) { reject(new Error(!s ? "error" : s.policy === "SNIP" ? "snip" : s.policy === "BLOCK" ? "block" : "not-streamable")); return; }
         w.bind(SC.Widget.Events.PLAY_PROGRESS, e => { if (rid === roundId) scProgress(e.currentPosition); });
         w.bind(SC.Widget.Events.PLAY, () => { if (rid === roundId) syncFullBtn(true); });
         w.bind(SC.Widget.Events.PAUSE, () => {
@@ -427,11 +429,11 @@ function scClip(seconds, from){
   scw.setVolume(100); scw.seekTo(s.fromMs); scw.play();
   $("play").textContent = "■";
   const busy = setTimeout(() => { if (rid === roundId && s.mode === "clip" && !s.armed) setStatus("Буферизація…"); }, 700);
-  scWait = setTimeout(() => { if (rid === roundId && s.mode === "clip" && !s.armed) scFail(seconds, from); }, 9000);
+  scWait = setTimeout(() => { if (rid === roundId && s.mode === "clip" && !s.armed) scFail(seconds, from, "no-start"); }, 9000);
   const tick = () => {
     if (s.mode !== "clip") { clearTimeout(busy); return; }
     if (s.armed) {
-      if (performance.now() - s.at > 5000) { scFail(seconds, from); return; }   // stalled mid-clip
+      if (performance.now() - s.at > 5000) { scFail(seconds, from, "stall"); return; }   // stalled mid-clip
       // extrapolate between widget events, but never more than 250ms past the last real position
       const t = Math.min(s.t + Math.min((performance.now() - s.at) / 1000, 0.25), s.limit);
       head.style.display = "block"; head.style.left = "calc((100% - 3px) * " + (Math.sqrt(t) / total) + ")";
@@ -462,10 +464,30 @@ try {
 const isDRM = sound => ((sound && sound.media && sound.media.transcodings) || []).some(x => /encrypted/.test(x.format.protocol));
 // A clip that does not start is often SoundCloud being slow or throttling after several tracks in a row:
 // try the same clip once more before giving up on the song. Failed songs are logged for debugging.
-function scFail(seconds, from){
+function scFail(seconds, from, code){
   if (!scSt.retried) { scSt.retried = true; stop(); setStatus("Буферизація…"); scClip(seconds, from); return; }
-  logFail(target, "no audio");
-  skipSong(target);
+  logFail(target, code);
+  skipSong(target, code);
+}
+// Why a song did not play, in words for the player (the failure note under the player).
+function failReason(code, drm){
+  const r = {
+    "no-api": "не завантажився плеєр SoundCloud (немає інтернету або його блокує розширення, напр. блокувальник реклами)",
+    "timeout": "SoundCloud не відповів за 12 секунд (повільний інтернет або SoundCloud тимчасово обмежив запити)",
+    "error": "SoundCloud повернув помилку: трек видалено або він недоступний",
+    "snip": "SoundCloud дає лише 30-секундний уривок",
+    "block": "трек заблоковано в цій країні",
+    "not-streamable": "власник трека заборонив відтворення",
+    "no-start": "звук не почався навіть з другої спроби",
+    "stall": "звук зупинився посеред фрагмента"
+  }[code] || ("невідома помилка: " + code);
+  if (code === "no-start" || code === "stall") {
+    let r2;
+    if (drm && noDRM) r2 = "захищений трек, а цей браузер не підтримує захищений вміст";
+    else r2 = drm ? "захищений трек: можливо, SoundCloud тимчасово обмежив відтворення після багатьох пісень поспіль, спробуй за кілька хвилин" : "можливо, SoundCloud тимчасово обмежив відтворення після багатьох пісень поспіль або повільний інтернет";
+    return r + " (" + r2 + ")";
+  }
+  return r;
 }
 function logFail(song, why){
   if (!song) return;
@@ -475,15 +497,24 @@ function logFail(song, why){
   log.push({ t: song.t, a: song.a, sc: song.sc, why, lang, mode, at: new Date().toISOString() });
   store("ua-songless-failed", log.slice(-50));
 }
-function skipSong(song){
-  stop(); engine = null; scw = null; $("scBox").innerHTML = ""; $("play").disabled = true;
+let keepFail = false;
+function showFail(text){
+  let n = $("failNote");
+  if (!n) { n = document.createElement("p"); n.id = "failNote"; n.style.cssText = "font-size:13px;color:var(--bad);margin:6px 0 0"; $("status").after(n); }
+  n.textContent = text;
+}
+function skipSong(song, code){
+  stop(); scSt.mode = "gone"; engine = null; scw = null; $("scBox").innerHTML = ""; $("play").disabled = true;
   if (++skipped > 5) {
     setStatus("SoundCloud не відповідає (потрібен інтернет). ", true);
     const b = document.createElement("a"); b.href = "#"; b.textContent = "Спробувати ще раз";
     b.style.color = "var(--yellow)"; b.onclick = ev => { ev.preventDefault(); skipped = 0; startRound(); };
     $("status").appendChild(b); return;
   }
-  setStatus((song ? "«" + song.t + "» — " + song.a + " зараз не грає" : "Ця пісня зараз не грає") + ", беремо іншу…", true);
+  const why = failReason(code, song === target && isDRM(scSound));
+  showFail((song ? "«" + song.t + "» — " + song.a : "Пісня") + " не грає: " + why + ". Беремо іншу.");
+  keepFail = true;
+  setStatus("Беремо іншу пісню…", true);
   if (mode === "daily") { dailyShift++; guesses = []; done = false; won = false; persist(); }
   setTimeout(startRound, 900);
 }
@@ -618,6 +649,7 @@ $("share").onclick = async () => {
 
 /* ---------- rounds ---------- */
 async function startRound(){
+  if (keepFail) keepFail = false; else if ($("failNote")) $("failNote").remove();
   stop(); selected = null; $("q").value = ""; $("submit").disabled = true; hideList();
   const rid = ++roundId;
   engine = null; scw = null; scSound = null; $("scBox").innerHTML = ""; $("scBox").classList.remove("show");
@@ -668,7 +700,7 @@ async function startRound(){
       logFail(mine, e.message);
       $("scBox").innerHTML = "";
       // a finished daily round just shows the result; otherwise take another song
-      if (done) { setStatus(""); renderResult(); } else skipSong(mine);
+      if (done) { setStatus(""); renderResult(); } else skipSong(mine, e.message);
     }
   }
 }
