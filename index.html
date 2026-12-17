@@ -523,7 +523,15 @@ function bumpStreak(w){
   } else d.cur = w ? d.cur + 1 : 0;
   d.best = Math.max(d.best || 0, d.cur); st[mode] = d; store(key, st);
 }
-function finish(w){ bumpStreak(w); done = true; won = w; stop(); setStatus(""); persist(); renderAll(); if (engine === "sc") scFull(true); }
+/* songs already played today (any mode or language), kept per Kyiv day so unlimited does not repeat them */
+function seenKey(){ return "ua-songless-seen-" + dayInfo().key; }
+function seenToday(){ return store(seenKey()) || []; }
+function markSeen(song){
+  const k = seenKey(), list = store(k) || [], id = sid(song);
+  if (!list.includes(id)) { list.push(id); store(k, list); }
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const x = localStorage.key(i); if (x && x.startsWith("ua-songless-seen-") && x !== k) localStorage.removeItem(x); } } catch (e) {}
+}
+function finish(w){ bumpStreak(w); markSeen(target); done = true; won = w; stop(); setStatus(""); persist(); renderAll(); if (engine === "sc") scFull(true); }
 function addGuess(g){
   guesses.push(g);
   if (g.right) { finish(true); return; }
@@ -607,8 +615,10 @@ async function startRound(){
     dailyCounted = !!(sameSong && saved.counted);
     guesses = sameSong && saved.guesses ? saved.guesses : []; done = !!(sameSong && saved.done); won = !!(sameSong && saved.won);
   } else {
-    let pool = PLAYABLE.filter(s => !recent.includes(sid(s)));
-    if (!pool.length) { recent = []; pool = PLAYABLE; }
+    const seen = seenToday();
+    let pool = PLAYABLE.filter(s => !recent.includes(sid(s)) && !seen.includes(sid(s)));
+    if (!pool.length) pool = PLAYABLE.filter(s => !seen.includes(sid(s)));   // fewer repeats than the last 30, but nothing from today
+    if (!pool.length) { recent = []; pool = PLAYABLE; }                     // played every song today
     target = pool[Math.floor(Math.random() * pool.length)];
     recent.push(sid(target)); if (recent.length > 30) recent.shift();
     guesses = []; done = false; won = false;
